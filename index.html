@@ -127,7 +127,14 @@ function queue(name,month,value){
  clearTimeout(timer);timer=setTimeout(sync,800);
 }
 function applySheet(rows){
- const missing=[];
+ const missing=[],added=[];
+ // nová platba z horního seznamu v tabulce se založí i v aplikaci (osobní, měsíční; změníte v úpravě)
+ for(const r of rows){
+  if(data.some(p=>norm(p.name)===norm(r.name))||!(r.amount>0&&r.day))continue;
+  const first=Object.entries(r.months).filter(([,v])=>v).map(([m])=>m).sort()[0]||key(nowIdx());
+  data.push({id:'t'+Date.now().toString(36)+added.length,name:r.name,amount:r.amount,day:r.day,type:'o',every:1,start:first,standing:false,account:'',vs:'',paid:{}});
+  added.push(r.name);
+ }
  for(const p of data){
   const row=rows.find(r=>norm(r.name)===norm(p.name));
   if(!row){missing.push(p.name);continue}
@@ -138,7 +145,7 @@ function applySheet(rows){
  // změny odškrtnuté během přenosu mají přednost
  for(const c of stored('platby-fronta',[])){const p=data.find(x=>x.name===c.name);if(p){if(c.value)p.paid[c.month]=c.value;else delete p.paid[c.month]}}
  save();
- return missing;
+ return {missing,added};
 }
 async function sync(){
  const cfg=stored('platby-sync');
@@ -149,8 +156,8 @@ async function sync(){
   const res=await (await fetch(cfg.url,{method:'POST',body:JSON.stringify({token:cfg.token,changes:sent})})).json();
   if(res.error)throw new Error(res.error);
   put('platby-fronta',stored('platby-fronta',[]).filter(c=>!sent.some(s=>s.name===c.name&&s.month===c.month&&s.value===c.value)));
-  const missing=applySheet(res.payments);
-  syncInfo=`Synchronizováno ${new Date().toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})}.${missing.length?' V tabulce nejsou: '+missing.join(', ')+'.':''}`;
+  const{missing,added}=applySheet(res.payments);
+  syncInfo=`Synchronizováno ${new Date().toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})}.${added.length?' Přidáno z tabulky: '+added.join(', ')+'.':''}${missing.length?' V tabulce nejsou: '+missing.join(', ')+'.':''}`;
  }catch(e){syncInfo='Synchronizace se nepovedla: '+(e instanceof TypeError?'tabulka není dostupná, zkontrolujte internet a adresu.':e.message)}
  syncing=false;
  if(!$('#dlg').open)render();
@@ -391,6 +398,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#dlg'
 sync();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
 render();
+// změny v tabulce se načtou i bez zásahu, dokud je aplikace otevřená
+setInterval(()=>{if(!document.hidden&&!$('#dlg').open)sync()},60000);
 </script>
 </body>
 </html>
