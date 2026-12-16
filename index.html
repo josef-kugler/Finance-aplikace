@@ -63,6 +63,14 @@ input,select{width:100%;min-width:0;min-height:48px;border:1px solid var(--line)
 .error{color:#c4160c;font-size:14px;margin:8px 4px}
 .cols{display:grid;gap:0 20px}
 .switch{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:99px;background:#fff;font-weight:700;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.bar2{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:14px}.bar2 .switch{margin-bottom:0}
+.mnav{display:inline-flex;align-items:center;gap:4px;background:#fff;border-radius:99px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.mnav b{min-width:9.5em;text-align:center;text-transform:capitalize}
+.mnav button{width:44px;height:44px;font-size:22px;color:var(--accent)}
+.old summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:64px;padding:0 16px;cursor:pointer;list-style:none}
+.old summary::-webkit-details-marker{display:none}
+.old[open] summary{border-bottom:1px solid var(--line)}
+.sub{font-size:13px;color:#b3170d;font-weight:600}
 .choice{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:60px;padding:0 18px;text-align:left;font-weight:600}
 .choice+.choice{border-top:1px solid var(--line)}
 .choice[aria-pressed=true]{color:#0062cc;background:rgba(0,122,255,.1)}
@@ -84,6 +92,7 @@ const KEY='platby-v1';
 let data=[];
 try{data=JSON.parse(localStorage.getItem(KEY))||[]}catch{}
 const SPACES={o:'Osobní',f:'Firma',v:'Vše dohromady'};
+let viewIdx=null;
 let tab='home',filter=SPACES[localStorage.getItem('platby-prostor')]?localStorage.getItem('platby-prostor'):'o',year=new Date().getFullYear();
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -178,13 +187,19 @@ const none=()=>`<div class="card empty"><p><b>Zatím tu nejsou žádné platby</
 const views={
  home(){
   if(!data.length)return head('Přehled')+none();
-  const n=nowIdx(),month=shown().filter(p=>isDue(p,n));
-  const done=month.filter(p=>p.paid[key(n)]==='p');
+  const n=nowIdx(),v=viewIdx??n,cur=v===n;
+  const month=shown().filter(p=>isDue(p,v));
+  const done=month.filter(p=>p.paid[key(v)]==='p');
+  const todo=month.filter(p=>p.paid[key(v)]!=='p').map(p=>({p,i:v,date:dueDate(p,v)})).sort((a,b)=>a.date-b.date);
   const sum=l=>l.reduce((s,p)=>s+p.amount,0);
-  const all=open(),late=all.filter(x=>x.date<today()),next=all.filter(x=>x.date>=today());
+  const label=new Date(Math.floor(v/12),v%12,1).toLocaleDateString('cs-CZ',{month:'long',year:'numeric'});
   const lim=new Date(today());lim.setDate(lim.getDate()+7);
-  const month1=new Date(today().getFullYear(),today().getMonth()+1,1);
-  return head('Přehled')+seg()+`<div class="card hero"><div>Zbývá zaplatit tento měsíc</div><div class="big">${kc(sum(month)-sum(done))}</div><div class="bar"><span style="width:${sum(month)?sum(done)/sum(month)*100:0}%"></span></div><div>Zaplaceno ${kc(sum(done))} z ${kc(sum(month))}</div></div><div class="cols"><div>${group('Po splatnosti',late)}${group('Příštích 7 dní',next.filter(x=>x.date<=lim))}${group('Později tento měsíc',next.filter(x=>x.date>lim&&x.date<month1))}${group('Blíží se (méně časté platby)',next.filter(x=>x.p.every>1&&x.date>lim&&x.date>=month1))}</div><div>${group('Zaplaceno tento měsíc',done.map(p=>({p,i:n,date:dueDate(p,n)})),true)}</div></div>`;
+  const all=cur?open():[];
+  const earlier=all.filter(x=>x.i<n),soon=all.filter(x=>x.i>n&&x.p.every>1);
+  const groups=cur?group('Po splatnosti',todo.filter(x=>x.date<today()))+group('Příštích 7 dní',todo.filter(x=>x.date>=today()&&x.date<=lim))+group('Později v měsíci',todo.filter(x=>x.date>lim)):group(v<n?'Nezaplaceno':'K zaplacení',todo);
+  const old=earlier.length?`<details class="card old"><summary><span><b>Nedoplatky z dřívějška</b><br><span class="sub">${earlier.length} plateb · ${kc(earlier.reduce((s,x)=>s+x.p.amount,0))}</span></span><span aria-hidden="true">▾</span></summary>${earlier.map(x=>row(x)).join('')}</details>`:'';
+  const nav=`<div class="mnav"><button data-mstep="-1" aria-label="Předchozí měsíc">‹</button><b>${label}</b><button data-mstep="1" aria-label="Další měsíc">›</button></div>`;
+  return head('Přehled')+`<div class="bar2">${seg()}${nav}</div><div class="card hero"><div>${cur?'Zbývá zaplatit tento měsíc':'Zbývá zaplatit: '+label}</div><div class="big">${kc(sum(month)-sum(done))}</div><div class="bar"><span style="width:${sum(month)?sum(done)/sum(month)*100:0}%"></span></div><div>Zaplaceno ${kc(sum(done))} z ${kc(sum(month))}</div></div><div class="cols"><div>${groups||(month.length?'<div class="h">Vše zaplaceno</div>':'<div class="h">V tomto měsíci nic nesplatné</div>')}${group('Blíží se (méně časté platby)',soon)}</div><div>${group('Zaplaceno',done.map(p=>({p,i:v,date:dueDate(p,v)})),true)}${old?'<div class="h"></div>'+old:''}</div></div>`;
  },
  year(){
   if(!data.length)return head('Rok')+none();
@@ -355,6 +370,7 @@ document.addEventListener('click',e=>{
  if(s.tab){tab=s.tab;render();scrollTo(0,0)}
  else if(s.filter){filter=s.filter;localStorage.setItem('platby-prostor',filter);$('#dlg').close();render()}
  else if(s.act==='space')spaces();
+ else if(s.mstep){viewIdx=(viewIdx??nowIdx())+Number(s.mstep);if(viewIdx===nowIdx())viewIdx=null;render()}
  else if(s.year){year+=Number(s.year);render()}
  else if(s.edit!==undefined)edit(s.edit);
  else if(s.pay||s.cycle){
