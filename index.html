@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Platby">
+<meta name="theme-color" content="#F2F2F7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Platby</title>
+<style>
+:root{--accent:#007AFF;--bg:#F2F2F7;--card:#fff;--line:rgba(60,60,67,.14);--soft:rgba(118,118,128,.12);--muted:rgba(60,60,67,.7);--green:#34C759;--orange:#FF9500}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif;background:var(--bg);color:#000;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.97)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main{max-width:1100px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 100px)}
+.title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+h1{font-size:2rem;letter-spacing:-.02em}
+.round{width:44px;height:44px;border-radius:50%;background:#fff;color:var(--accent);font-size:26px;flex:none}
+.seg{display:flex;background:var(--soft);border-radius:99px;padding:3px;margin-bottom:14px}
+.seg button{flex:1;min-height:40px;border-radius:99px}
+.seg [aria-pressed=true]{background:#fff;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.card{background:var(--card);border-radius:24px;overflow:hidden}
+.hero{padding:20px;color:#fff;background:radial-gradient(circle at 100% 0,rgba(0,122,255,.65),transparent 60%),#14161f}
+.big{font-size:2.75rem;font-weight:800;letter-spacing:-.02em}
+.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.18);margin:10px 0 8px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--green)}
+.h{font-size:15px;font-weight:600;color:var(--muted);margin:22px 8px 8px}
+.item{display:flex;align-items:center;gap:10px;padding:0 14px;min-height:66px}
+.item+.item{border-top:1px solid var(--line)}
+.txt{flex:1;min-width:0;text-align:left;min-height:56px;padding:6px 0;overflow-wrap:anywhere}
+.txt b{display:block}.txt span{font-size:13px;color:var(--muted)}
+.txt span.late{color:#b3170d;font-weight:600}
+.amt{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pay{width:44px;height:44px;flex:none;display:grid;place-items:center}
+.pay i{width:30px;height:30px;border-radius:50%;border:2px solid rgba(60,60,67,.35);display:grid;place-items:center;font-style:normal;font-weight:800}
+.pay[aria-pressed=true] i{background:var(--green);border-color:var(--green);color:#fff}
+.pay[aria-pressed=true] i::before{content:"✓"}
+.empty{padding:24px;text-align:center;color:var(--muted)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+th,td{padding:2px;text-align:center;border-top:1px solid var(--line)}
+th{padding:10px 2px;color:var(--muted)}
+th:first-child,td:first-child{text-align:left;padding-left:14px;position:sticky;left:0;background:#fff;max-width:140px}
+.m{width:100%;min-width:32px;height:40px;border-radius:8px;background:var(--soft);font-weight:700}
+.m.p{background:var(--green)}.m.d{background:var(--orange)}.m.off{background:none;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin:10px 8px}
+.btn{display:block;width:100%;min-height:50px;border-radius:14px;background:#fff;color:var(--accent);font-weight:700;margin-bottom:10px;text-align:center}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.danger{color:#c4160c}
+nav{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);max-width:520px;margin:auto;display:flex;padding:6px;border-radius:99px;background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:0 8px 32px rgba(0,0,0,.14)}
+nav button{flex:1;min-height:48px;border-radius:99px;font-size:13px;font-weight:600;color:var(--muted)}
+nav [aria-current]{background:var(--soft);color:#0062cc}
+dialog{border:0;border-radius:28px;background:var(--bg);width:min(520px,calc(100% - 16px));max-height:92dvh;margin:auto;padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10px 4px 4px}
+input,select{width:100%;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:0 12px;font-size:17px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.error{color:#c4160c;font-size:14px;margin:8px 4px}
+.cols{display:grid;gap:0 20px}
+.switch{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:99px;background:#fff;font-weight:700;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.choice{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:60px;padding:0 18px;text-align:left;font-weight:600}
+.choice+.choice{border-top:1px solid var(--line)}
+.choice[aria-pressed=true]{color:#0062cc;background:rgba(0,122,255,.1)}
+.file{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:0 8px 0 12px;margin-bottom:8px;min-height:48px}
+.file button:first-child{flex:1;min-width:0;text-align:left;color:var(--accent);overflow-wrap:anywhere;min-height:44px}
+.file button+button{width:44px;height:44px;color:#c4160c;flex:none}
+.found{background:#fff;border-radius:16px;padding:12px 14px;margin-bottom:10px;font-size:15px}
+.found:empty{display:none}
+@media(min-width:900px){.cols{grid-template-columns:1fr 1fr;align-items:start}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<dialog id="dlg" aria-label="Platba"></dialog>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+const KEY='platby-v1';
+let data=[];
+try{data=JSON.parse(localStorage.getItem(KEY))||[]}catch{}
+const SPACES={o:'Osobní',f:'Firma',v:'Vše dohromady'};
+let tab='home',filter=SPACES[localStorage.getItem('platby-prostor')]?localStorage.getItem('platby-prostor'):'o',year=new Date().getFullYear();
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kc=v=>Number(v).toLocaleString('cs-CZ')+' Kč';
+const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
+// měsíce počítáme jako rok*12+měsíc(0–11)
+const idx=s=>{const[y,m]=s.split('-');return y*12+(m-1)};
+const key=i=>`${Math.floor(i/12)}-${String(i%12+1).padStart(2,'0')}`;
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const nowIdx=()=>today().getFullYear()*12+today().getMonth();
+const dueDate=(p,i)=>{const y=Math.floor(i/12),m=i%12;return new Date(y,m,Math.min(p.day,new Date(y,m+1,0).getDate()))};
+const isDue=(p,i)=>i>=idx(p.start)&&(i-idx(p.start))%p.every===0;
+const shown=()=>data.filter(p=>filter==='v'||p.type===filter).sort((a,b)=>a.day-b.day);
+function paidUntil(p){
+ const k=Object.keys(p.paid).filter(k=>p.paid[k]==='p').sort().pop();
+ if(!k)return '';
+ const i=idx(k)+1;
+ // u méně častých plateb platí krytí do dne před další splatností
+ const end=p.every>1?new Date(dueDate(p,i)-864e5):new Date(Math.floor(i/12),i%12,0);
+ return end.toLocaleDateString('cs-CZ');
+}
+// označí (nebo zruší) všechny měsíce od–do včetně
+function mark(p,from,to,v){for(let i=from;i<=to;i++){if(v)p.paid[key(i)]=v;else delete p.paid[key(i)];queue(p.name,key(i),v)}}
+// synchronizace s Google tabulkou: adresa a heslo zůstávají jen v zařízení
+const stored=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const norm=s=>String(s).trim().toLowerCase();
+let syncInfo='',syncing=false,timer;
+function queue(name,month,value){
+ if(!stored('platby-sync'))return;
+ put('platby-fronta',stored('platby-fronta',[]).filter(c=>!(c.name===name&&c.month===month)).concat({name,month,value}));
+ clearTimeout(timer);timer=setTimeout(sync,800);
+}
+function applySheet(rows){
+ const missing=[];
+ for(const p of data){
+  const row=rows.find(r=>norm(r.name)===norm(p.name));
+  if(!row){missing.push(p.name);continue}
+  for(const[m,v]of Object.entries(row.months)){if(v)p.paid[m]=v;else delete p.paid[m]}
+  if(row.amount>0)p.amount=row.amount;
+  if(row.day)p.day=row.day;
+ }
+ // změny odškrtnuté během přenosu mají přednost
+ for(const c of stored('platby-fronta',[])){const p=data.find(x=>x.name===c.name);if(p){if(c.value)p.paid[c.month]=c.value;else delete p.paid[c.month]}}
+ save();
+ return missing;
+}
+async function sync(){
+ const cfg=stored('platby-sync');
+ if(!cfg||syncing||!data.length)return;
+ syncing=true;
+ const sent=stored('platby-fronta',[]);
+ try{
+  const res=await (await fetch(cfg.url,{method:'POST',body:JSON.stringify({token:cfg.token,changes:sent})})).json();
+  if(res.error)throw new Error(res.error);
+  put('platby-fronta',stored('platby-fronta',[]).filter(c=>!sent.some(s=>s.name===c.name&&s.month===c.month&&s.value===c.value)));
+  const missing=applySheet(res.payments);
+  syncInfo=`Synchronizováno ${new Date().toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})}.${missing.length?' V tabulce nejsou: '+missing.join(', ')+'.':''}`;
+ }catch(e){syncInfo='Synchronizace se nepovedla: '+(e instanceof TypeError?'tabulka není dostupná, zkontrolujte internet a adresu.':e.message)}
+ syncing=false;
+ if(!$('#dlg').open)render();
+ if(stored('platby-fronta',[]).length&&!syncInfo.startsWith('Synchronizace se'))sync();
+}
+function connect(){
+ const url=$('#s-url').value.trim(),token=$('#s-token').value;
+ if(!url.startsWith('https://script.google.com/')||!token){syncInfo='Vložte adresu začínající https://script.google.com/ a heslo ze skriptu.';return render()}
+ if(!data.length){syncInfo='Nejdřív nahrajte platby ze souboru.';return render()}
+ put('platby-sync',{url,token});syncInfo='Synchronizuji…';render();sync();
+}
+// všechny nezaplacené termíny na dva měsíce dopředu
+function open(){
+ const out=[];
+ for(const p of shown())for(let i=idx(p.start);i<=nowIdx()+2;i++)
+  if(isDue(p,i)&&p.paid[key(i)]!=='p')out.push({p,i,date:dueDate(p,i)});
+ return out.sort((a,b)=>a.date-b.date);
+}
+function row({p,i,date},done){
+ const days=Math.round((date-today())/864e5);
+ const when=done?'Zaplaceno':days<0?'Po splatnosti od '+date.toLocaleDateString('cs-CZ'):days===0?'Dnes':days===1?'Zítra':date.toLocaleDateString('cs-CZ');
+ const until=paidUntil(p);
+ return `<div class="item"><button class="txt" data-edit="${esc(p.id)}"><b>${esc(p.name)}</b><span class="${!done&&days<0?'late':''}">${when}${p.standing?' · trvalý příkaz':''}${until?' · zaplaceno do '+until:''}</span></button><span class="amt">${kc(p.amount)}</span><button class="pay" data-pay="${esc(p.id)}" data-m="${key(i)}" aria-pressed="${done}" aria-label="Zaplaceno: ${esc(p.name)}"><i></i></button></div>`;
+}
+const group=(t,l,done)=>l.length?`<div class="h">${t}</div><div class="card">${l.map(x=>row(x,done)).join('')}</div>`:'';
+const seg=()=>`<button class="switch" data-act="space" aria-haspopup="dialog">${SPACES[filter]} <span aria-hidden="true">▾</span></button>`;
+function spaces(){
+ const d=$('#dlg');
+ d.innerHTML=`<div class="title"><h1 style="font-size:1.4rem">Přepnout na</h1><button class="round" data-act="close" aria-label="Zavřít">×</button></div><div class="card">${Object.entries(SPACES).map(([k,n])=>`<button class="choice" data-filter="${k}" aria-pressed="${filter===k}"><span>${n}</span><span>${data.filter(p=>k==='v'||p.type===k).length}</span></button>`).join('')}</div>`;
+ d.showModal();
+}
+const head=t=>`<div class="title"><h1>${t}</h1><button class="round" data-edit="" aria-label="Přidat platbu">+</button></div>`;
+const none=()=>`<div class="card empty"><p><b>Zatím tu nejsou žádné platby</b></p><p style="margin:8px 0 16px">Přidejte první tlačítkem +, nebo nahrajte soubor se svými platbami.</p><button class="btn primary" data-act="import">Nahrát ze souboru</button></div>`;
+const views={
+ home(){
+  if(!data.length)return head('Přehled')+none();
+  const n=nowIdx(),month=shown().filter(p=>isDue(p,n));
+  const done=month.filter(p=>p.paid[key(n)]==='p');
+  const sum=l=>l.reduce((s,p)=>s+p.amount,0);
+  const all=open(),late=all.filter(x=>x.date<today()),next=all.filter(x=>x.date>=today());
+  const lim=new Date(today());lim.setDate(lim.getDate()+7);
+  const month1=new Date(today().getFullYear(),today().getMonth()+1,1);
+  return head('Přehled')+seg()+`<div class="card hero"><div>Zbývá zaplatit tento měsíc</div><div class="big">${kc(sum(month)-sum(done))}</div><div class="bar"><span style="width:${sum(month)?sum(done)/sum(month)*100:0}%"></span></div><div>Zaplaceno ${kc(sum(done))} z ${kc(sum(month))}</div></div><div class="cols"><div>${group('Po splatnosti',late)}${group('Příštích 7 dní',next.filter(x=>x.date<=lim))}${group('Později tento měsíc',next.filter(x=>x.date>lim&&x.date<month1))}${group('Blíží se (méně časté platby)',next.filter(x=>x.p.every>1&&x.date>lim&&x.date>=month1))}</div><div>${group('Zaplaceno tento měsíc',done.map(p=>({p,i:n,date:dueDate(p,n)})),true)}</div></div>`;
+ },
+ year(){
+  if(!data.length)return head('Rok')+none();
+  const M=['led','úno','bře','dub','kvě','čvn','čvc','srp','zář','říj','lis','pro'];
+  return head('Rok '+year)+seg()+`<div class="seg"><button data-year="-1">‹ ${year-1}</button><button data-year="1">${year+1} ›</button></div><div class="card scroll"><table><tr><th>Platba</th>${M.map(m=>`<th>${m}</th>`).join('')}</tr>${shown().map(p=>`<tr><td>${esc(p.name)}</td>${M.map((m,j)=>{const i=year*12+j,s=p.paid[key(i)];const off=!s&&!isDue(p,i);return `<td><button class="m ${s||(off?'off':'')}" data-cycle="${esc(p.id)}" data-m="${key(i)}" aria-label="${esc(p.name)}, ${m}: ${s==='p'?'zaplaceno':s==='d'?'dluh':'nezaplaceno'}">${s==='p'?'✓':s==='d'?'!':off?'–':p.day}</button></td>`}).join('')}</tr>`).join('')}</table></div><p class="note">Klepnutím na políčko přepínáte: nezaplaceno (číslo = den splatnosti) → ✓ zaplaceno → ! dluh.</p>`;
+ },
+ list(){
+  const l=shown();
+  return head('Platby')+seg()+(l.length?`<div class="card">${l.map(p=>`<div class="item"><button class="txt" data-edit="${esc(p.id)}"><b>${esc(p.name)}</b><span>${p.day}. den · ${p.every===1?'měsíčně':p.every===3?'čtvrtletně':p.every===6?'pololetně':'ročně'} · ${p.type==='o'?'osobní':'firemní'}</span></button><span class="amt">${kc(p.amount)}</span></div>`).join('')}</div>`:none());
+ },
+ settings(){
+  return `<div class="title"><h1>Nastavení</h1></div><div class="h">Upozornění</div><button class="btn primary" data-act="ics">Přidat termíny do Kalendáře</button><p class="note">Kalendář vás upozorní den předem a v den splatnosti. Po změně plateb nejdřív smažte staré události a přidejte je znovu.</p><div class="h">Google tabulka</div><label for="s-url">Adresa skriptu</label><input id="s-url" type="url" placeholder="https://script.google.com/…/exec" value="${esc(stored('platby-sync')?.url)}"><label for="s-token">Heslo ze skriptu</label><input id="s-token" type="password" value="${esc(stored('platby-sync')?.token)}"><button class="btn primary" style="margin-top:10px" data-act="connect">Synchronizovat</button><p class="note" role="status">${esc(syncInfo||'Při synchronizaci platí barvy a částky z tabulky.')}</p><div class="h">Data</div><button class="btn" data-act="export">Uložit zálohu</button><button class="btn" data-act="import">Nahrát ze souboru</button><p class="note">Platby jsou uložené jen v tomto zařízení. Do druhého je přenesete zálohou.</p>`;
+ }
+};
+function render(){
+ $('#app').innerHTML=views[tab]();
+ $('#nav').innerHTML=[['home','Přehled'],['year','Rok'],['list','Platby'],['settings','Nastavení']].map(([k,n])=>`<button data-tab="${k}" ${tab===k?'aria-current="page"':''}>${n}</button>`).join('');
+}
+function edit(id){
+ const p=data.find(x=>x.id===id)||{name:'',amount:'',day:15,type:filter==='f'?'f':'o',every:1,start:key(nowIdx()),standing:false,account:'',vs:''};
+ const d=$('#dlg');
+ const opt=(v,n,c)=>`<option value="${v}" ${c==v?'selected':''}>${n}</option>`;
+ d.innerHTML=`<form novalidate><div class="title"><h1 style="font-size:1.4rem">${id?'Upravit platbu':'Nová platba'}</h1><button type="button" class="round" data-act="close" aria-label="Zavřít">×</button></div>
+ <label for="f-name">Název</label><input id="f-name" name="name" placeholder="např. Netflix" value="${esc(p.name)}">
+ <div class="two"><div><label for="f-amount">Částka v Kč</label><input id="f-amount" name="amount" inputmode="numeric" placeholder="např. 199" value="${esc(p.amount)}"></div><div><label for="f-day">Den splatnosti</label><input id="f-day" name="day" inputmode="numeric" value="${esc(p.day)}"></div></div>
+ <div class="two"><div><label for="f-type">Druh</label><select id="f-type" name="type">${opt('o','Osobní',p.type)}${opt('f','Firemní',p.type)}</select></div><div><label for="f-every">Opakování</label><select id="f-every" name="every">${opt(1,'Měsíčně',p.every)}${opt(3,'Čtvrtletně',p.every)}${opt(6,'Pololetně',p.every)}${opt(12,'Ročně',p.every)}</select></div></div>
+ <div class="two"><div><label for="f-start">První platba</label><input id="f-start" name="start" type="month" value="${esc(p.start)}"></div><div><label for="f-standing">Způsob</label><select id="f-standing" name="standing">${opt('','Ruční',p.standing?'1':'')}${opt('1','Trvalý příkaz',p.standing?'1':'')}</select></div></div>
+ <div class="two"><div><label for="f-from">Předplaceno od</label><input id="f-from" name="from" type="month"></div><div><label for="f-to">Předplaceno do</label><input id="f-to" name="to" type="month"></div></div>
+ <p class="note">Vyplňte, jen když platíte dopředu. Vybrané měsíce se označí jako zaplacené.</p>
+ <label for="f-doc">Smlouva (PDF nebo fotka)</label><div id="files"></div><input id="f-doc" type="file" accept="application/pdf,image/*" multiple><div class="found" id="found" aria-live="polite"></div>
+ <label for="f-account">Číslo účtu (nepovinné)</label><input id="f-account" name="account" value="${esc(p.account)}">
+ <label for="f-vs">Variabilní symbol (nepovinné)</label><input id="f-vs" name="vs" inputmode="numeric" value="${esc(p.vs)}">
+ <p class="error" role="alert"></p><button class="btn primary">Uložit</button>${id?'<button type="button" class="btn danger" data-act="delete">Smazat platbu</button>':''}</form>`;
+ // soubory se uloží až s tlačítkem Uložit
+ const pid=id||Date.now().toString(36);
+ let docs=[],removed=[];
+ const list=()=>{$('#files').innerHTML=docs.map((x,n)=>`<div class="file"><button type="button" data-open="${n}">${esc(x.name)}</button><button type="button" data-drop="${n}" aria-label="Odebrat ${esc(x.name)}">×</button></div>`).join('')};
+ $('#files').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.open)give(docs[b.dataset.open].name,docs[b.dataset.open].blob.type,docs[b.dataset.open].blob);
+  else{removed.push(...docs.splice(b.dataset.drop,1));list()}
+ };
+ if(id)files('getAll').then(all=>{docs=all.filter(x=>x.pid===id).concat(docs);list()});
+ $('#f-doc').onchange=async e=>{
+  const added=[...e.target.files];e.target.value='';
+  added.forEach((f,n)=>docs.push({id:`${Date.now().toString(36)}-${n}`,pid,name:f.name,blob:f}));
+  list();
+  const pdf=added.find(f=>f.type==='application/pdf');
+  const out=$('#found');
+  if(!pdf){out.textContent=added.length?'Z fotky údaje číst neumím, jen ji uložím.':'';return}
+  out.textContent='Čtu smlouvu…';
+  try{
+   const found=parse(await pdfText(pdf));
+   const names={amount:'Částka',every:'Opakování',day:'Den splatnosti',start:'První platba',account:'Číslo účtu',vs:'Variabilní symbol'};
+   const entries=Object.entries(found);
+   if(!entries.length){out.textContent='V souboru jsem žádné údaje nenašel (sken bez textu číst neumím). Vyplňte je ručně.';return}
+   out.innerHTML=`<b>Nalezeno, zkontrolujte podle smlouvy:</b>${entries.map(([k,v])=>`<div>${names[k]}: ${esc(k==='every'?{1:'měsíčně',3:'čtvrtletně',6:'pololetně',12:'ročně'}[v]:v)}</div>`).join('')}<button type="button" class="btn primary" style="margin:10px 0 0">Vyplnit do formuláře</button>`;
+   out.querySelector('button').onclick=()=>{entries.forEach(([k,v])=>d.querySelector(`[name=${k}]`).value=v);out.textContent='Vyplněno. Zkontrolujte a uložte.'};
+  }catch{out.textContent='Smlouvu se nepodařilo přečíst. Zkontrolujte připojení k internetu, nebo údaje vyplňte ručně.'}
+ };
+ d.querySelector('form').onsubmit=async e=>{
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(e.target));
+  const amount=Number(f.amount.replace(/\s/g,'').replace(',','.')),day=Number(f.day);
+  const err=!f.name.trim()?'Vyplňte název.':!(amount>0)?'Částka musí být číslo větší než 0.':!(Number.isInteger(day)&&day>=1&&day<=31)?'Den splatnosti je číslo od 1 do 31.':!/^\d{4}-\d{2}$/.test(f.start)?'Vyberte měsíc první platby.':'';
+  const{from,to,...rest}=f;
+  const range=(from||to)&&!(from&&to&&from<=to&&idx(to)-idx(from)<120)?'U předplacení vyberte měsíc od i do (od nesmí být později).':'';
+  if(err||range){d.querySelector('.error').textContent=err||range;return}
+  const v={...rest,name:f.name.trim(),amount,day,every:Number(f.every),standing:!!f.standing};
+  // u čtvrtletních a ročních plateb určuje předplacené období i další termín
+  if(from&&v.every>1)v.start=from;
+  try{
+   for(const x of removed)await files('delete',x.id);
+   for(const x of docs)await files('put',x);
+  }catch{d.querySelector('.error').textContent='Smlouvu se nepodařilo uložit. Zkontrolujte volné místo v zařízení.';return}
+  const target=id?p:{id:pid,paid:{}};
+  Object.assign(target,v);
+  if(from)mark(target,idx(from),idx(to),'p');
+  if(!id)data.push(target);
+  save();d.close();render();
+ };
+ d.querySelector('[data-act=delete]')?.addEventListener('click',()=>{
+  if(!confirm(`Smazat platbu „${p.name}“ včetně historie?`))return;
+  data=data.filter(x=>x!==p);save();d.close();render();
+  files('getAll').then(all=>all.filter(x=>x.pid===p.id).forEach(x=>files('delete',x.id)));
+ });
+ d.showModal();
+}
+// smlouvy jsou v IndexedDB, do localStorage by se nevešly
+let db;
+async function files(op,arg){
+ db??=await new Promise((ok,no)=>{const r=indexedDB.open('platby',1);r.onupgradeneeded=()=>r.result.createObjectStore('files',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+ return new Promise((ok,no)=>{const t=db.transaction('files',op==='getAll'?'readonly':'readwrite'),r=t.objectStore('files')[op](arg);t.oncomplete=()=>ok(r.result);t.onabort=t.onerror=()=>no(t.error)});
+}
+// čtení probíhá v zařízení, smlouva se nikam neposílá
+async function pdfText(file){
+ const base='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/';
+ const lib=await import(base+'pdf.min.mjs');
+ lib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs';
+ const doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+ let text='';
+ for(let n=1;n<=Math.min(doc.numPages,20);n++)text+=(await (await doc.getPage(n)).getTextContent()).items.map(i=>i.str).join(' ')+'\n';
+ return text;
+}
+function parse(text){
+ const t=text.replace(/\s+/g,' '),out={};
+ const num=s=>Number(s.replace(/[\s.]/g,'').replace(',','.'));
+ const sum='[^\\d]{0,60}?(\\d{1,3}(?:[ .]\\d{3})+(?:,\\d{1,2})?|\\d+(?:,\\d{1,2})?)\\s*(?:,-)?\\s*(?:Kč|CZK)';
+ // nejdřív přesná splátka, až potom obecné formulace
+ const money=['výše splátky','splátk[ay]|k úhradě|záloh[ay]','celkové (?:roční )?pojistné|pojistné celkem|ročn[íě] pojistné|měsíčně|ročně|pojistné'].map(w=>t.match(new RegExp(`(?:${w})`+sum,'i'))).find(Boolean);
+ if(money&&num(money[1])>0)out.amount=num(money[1]);
+ const F='(měsíčn|čtvrtletn|pololetn|ročn)';
+ const freq=t.match(new RegExp('(?:četnost placení|frekvence|periodicita)[^.\\d]{0,40}?'+F,'i'))||t.match(new RegExp(F+'(?:ě|[íé] (?:splátk|platb|záloh))','i'));
+ if(freq)out.every={'měsíčn':1,'čtvrtletn':3,'pololetn':6,'ročn':12}[freq[1].toLowerCase()];
+ const from=t.match(/(?:počátek|začátek|účinnost)[^\d]{0,40}(\d{1,2})\.\s?(\d{1,2})\.\s?(20\d{2})/i);
+ if(from&&from[1]>=1&&from[1]<=31&&from[2]>=1&&from[2]<=12){out.day=Number(from[1]);out.start=`${from[3]}-${String(from[2]).padStart(2,'0')}`}
+ const due=t.match(/vždy (\d{1,2})\. den/i);
+ if(due&&due[1]>=1&&due[1]<=31)out.day=Number(due[1]);
+ // kód banky odliší účet od rodného čísla, které má stejný tvar
+ const banks='0100 0300 0600 0710 0800 2010 2060 2070 2100 2200 2250 2260 2600 2700 3030 3050 3500 4000 4300 5500 5800 6000 6100 6200 6210 6300 6700 6800 7910 7950 7960 7970 7990 8030 8040 8060 8090 8150 8190 8198 8220 8250 8255 8265';
+ const acc=[...t.matchAll(/(?<![\d-])((?:\d{1,6}\s?-\s?)?\d{2,10})\s?\/\s?(\d{4})(?!\d)/g)].find(m=>banks.includes(m[2]));
+ if(acc)out.account=acc[1].replace(/\s/g,'')+'/'+acc[2];
+ const vs=t.match(/(?:variabilní symbol|\bVS\b)[^\d]{0,20}(\d{2,10})/i);
+ if(vs)out.vs=vs[1];
+ return out;
+}
+async function backup(){
+ const docs=await files('getAll').catch(()=>[]);
+ const enc=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
+ const out=await Promise.all(docs.map(async x=>({id:x.id,pid:x.pid,name:x.name,url:await enc(x.blob)})));
+ give('platby-zaloha.json','application/json',JSON.stringify({payments:data,files:out}));
+}
+async function give(name,type,text){
+ const file=new File([text],name,{type});
+ if(navigator.canShare?.({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]})}catch{}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();
+}
+function ics(){
+ if(!data.length)return alert('Nejdřív přidejte platby.');
+ const e=s=>s.replace(/([\\;,])/g,'\\$1');
+ const ymd=d=>`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+ const stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+ const ev=data.map(p=>{
+  let i=Math.max(idx(p.start),nowIdx());
+  while(!isDue(p,i)||dueDate(p,i)<today())i++;
+  const days=p.day>28?Array.from({length:p.day-27},(_,k)=>28+k).join(',')+';BYSETPOS=-1':p.day;
+  const rule=`FREQ=MONTHLY;INTERVAL=${p.every};BYMONTHDAY=${days}`;
+  const alarm=t=>`BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${e(p.name)}\r\nTRIGGER:${t}\r\nEND:VALARM`;
+  return ['BEGIN:VEVENT',`UID:${p.id}@platby`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${ymd(dueDate(p,i))}`,`RRULE:${rule}`,`SUMMARY:${e(`Zaplatit ${p.name} ${p.amount} Kč`)}`,...(p.every>1?[alarm('-P14D')]:[]),alarm('-PT15H'),alarm('PT9H'),'END:VEVENT'].join('\r\n');
+ });
+ give('platby.ics','text/calendar',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Platby//CS',...ev,'END:VCALENDAR'].join('\r\n'));
+}
+$('#file').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';
+ if(!f)return;
+ try{
+  const json=JSON.parse(await f.text()),l=Array.isArray(json)?json:json.payments;
+  const docs=(json.files||[]).filter(x=>x.id&&x.pid&&String(x.url).startsWith('data:'));
+  if(!Array.isArray(l)||!l.every(p=>p.id&&p.name&&p.amount>0&&p.day>=1&&p.day<=31&&[1,3,6,12].includes(p.every)&&/^\d{4}-\d{2}$/.test(p.start)&&p.paid&&['o','f'].includes(p.type)))throw 0;
+  if(data.length&&!confirm('Nahradit současné platby obsahem souboru?'))return;
+  for(const x of docs)await files('put',{id:x.id,pid:x.pid,name:String(x.name),blob:await (await fetch(x.url)).blob()});
+  data=l;save();tab='home';render();
+ }catch{alert('Soubor se nepodařilo načíst. Vyberte zálohu z této aplikace.')}
+};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const s=b.dataset;
+ if(s.tab){tab=s.tab;render();scrollTo(0,0)}
+ else if(s.filter){filter=s.filter;localStorage.setItem('platby-prostor',filter);$('#dlg').close();render()}
+ else if(s.act==='space')spaces();
+ else if(s.year){year+=Number(s.year);render()}
+ else if(s.edit!==undefined)edit(s.edit);
+ else if(s.pay||s.cycle){
+  const p=data.find(x=>x.id===(s.pay||s.cycle)),v=p.paid[s.m];
+  const next=s.pay?(v==='p'?'':'p'):!v?'p':v==='p'?'d':'';
+  // zaplacením čtvrtletní/roční platby se označí celé období
+  const i=idx(s.m);
+  mark(p,i,i+(isDue(p,i)?p.every:1)-1,next);
+  const x=$('.scroll')?.scrollLeft;save();render();if(x)$('.scroll').scrollLeft=x;
+ }
+ else if(s.act==='close')$('#dlg').close();
+ else if(s.act==='ics')ics();
+ else if(s.act==='connect')connect();
+ else if(s.act==='import')$('#file').click();
+ else if(s.act==='export')backup();
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#dlg').open){render();sync()}});
+sync();
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
+render();
+</script>
+</body>
+</html>
